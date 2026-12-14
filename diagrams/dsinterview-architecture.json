@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DSInterview 전체 구조: 화면 · 서버 · 에이전트",
+    "locale": "ko",
+    "output": "diagrams/dsinterview-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/lala9663/interview-docs-v2.git",
+      "revision": "d9955da3f9d7be46a0846917abe5e3ec5b70aee8"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "people",
+      "type": "external",
+      "label": "관리자 · 면접위원",
+      "sublabel": "브라우저, 마이크",
+      "sources": [{ "path": "02-architecture.md", "line": 26, "end_line": 28 }]
+    },
+    {
+      "id": "screen",
+      "type": "frontend",
+      "label": "화면 (interview-frontend)",
+      "sublabel": "Vue 3 · Vite 4",
+      "tag": "화면, 마이크 수집, 표시",
+      "explanation": "업무 규칙과 권한 판단은 하지 않는다. 서버에는 REST 로, 에이전트에는 면접 방의 소리와 이벤트만 WebSocket 으로 붙는다.",
+      "sources": [
+        { "path": "02-architecture.md", "line": 12, "end_line": 21 },
+        { "path": "02-architecture.md", "line": 28, "end_line": 28 }
+      ]
+    },
+    {
+      "id": "server",
+      "type": "backend",
+      "label": "서버 (interview-backend)",
+      "sublabel": "Java 8 · Spring 2.7.5",
+      "tag": "기록의 주인, 인증, 엑셀",
+      "explanation": "DB 의 모든 읽기와 쓰기, 인증과 권한, 엑셀 처리를 맡는다. 모델 호출, 프롬프트, 소리 처리는 하지 않는다. 에이전트에 붙을 5분짜리 방 입장권을 내준다.",
+      "sources": [
+        { "path": "02-architecture.md", "line": 13, "end_line": 18 },
+        { "path": "02-architecture.md", "line": 29, "end_line": 29 },
+        { "path": "02-architecture.md", "line": 34, "end_line": 36 }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "에이전트 (interview-agent)",
+      "sublabel": "Python · FastAPI · LangGraph",
+      "tag": "AI 작업 모두",
+      "explanation": "받아 적기, 문장 다듬기, 화자 판정, 질문 매칭, 사전 리포트 · 질문 · 꼬리 질문 · 리포트 만들기, 블라인드 검사를 맡는다. DB 에는 붙지 않고 사용자 인증도 하지 않는다(방 입장권만 확인한다).",
+      "sources": [
+        { "path": "02-architecture.md", "line": 19, "end_line": 22 },
+        { "path": "02-architecture.md", "line": 30, "end_line": 30 },
+        { "path": "02-architecture.md", "line": 35, "end_line": 35 }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "Oracle",
+      "sublabel": "로컬은 H2",
+      "sources": [
+        { "path": "02-architecture.md", "line": 13, "end_line": 13 },
+        { "path": "02-architecture.md", "line": 34, "end_line": 34 },
+        { "path": "02-architecture.md", "line": 71, "end_line": 71 }
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis",
+      "sublabel": "토큰, 방 상태, 이벤트 중계",
+      "explanation": "서버는 토큰을, 에이전트는 방 상태와 이벤트 중계를 둔다. 에이전트를 여러 대 띄워도 같은 방의 이벤트를 받게 하는 자리다.",
+      "sources": [
+        { "path": "02-architecture.md", "line": 15, "end_line": 15 },
+        { "path": "02-architecture.md", "line": 22, "end_line": 22 },
+        { "path": "02-architecture.md", "line": 72, "end_line": 72 }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "사내 LLM",
+      "sublabel": "DS API Hub",
+      "sources": [
+        { "path": "02-architecture.md", "line": 20, "end_line": 20 },
+        { "path": "02-architecture.md", "line": 69, "end_line": 69 }
+      ]
+    },
+    {
+      "id": "stt",
+      "type": "external",
+      "label": "음성 인식",
+      "sublabel": "Whisper large-v3",
+      "tag": "소리가 나가는 유일한 곳",
+      "sources": [
+        { "path": "02-architecture.md", "line": 21, "end_line": 21 },
+        { "path": "02-architecture.md", "line": 70, "end_line": 70 },
+        { "path": "02-architecture.md", "line": 101, "end_line": 101 }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "people-screen", "from": "people", "to": "screen", "label": "화면 사용" },
+    { "id": "screen-server", "from": "screen", "to": "server", "label": "REST /api/v1 (JWT)", "variant": "emphasis" },
+    { "id": "screen-agent", "from": "screen", "to": "agent", "label": "WebSocket: 소리↑ 이벤트↓ (방 입장권)", "variant": "security" },
+    { "id": "server-agent", "from": "server", "to": "agent", "label": "내부 REST (X-Internal-Key)" },
+    { "id": "agent-server", "from": "agent", "to": "server", "label": "내부 REST: 저장 · 콜백", "variant": "dashed" },
+    { "id": "server-db", "from": "server", "to": "db", "label": "JPA" },
+    { "id": "server-redis", "from": "server", "to": "redis", "label": "토큰" },
+    { "id": "agent-redis", "from": "agent", "to": "redis", "label": "방 상태 · 이벤트" },
+    { "id": "agent-llm", "from": "agent", "to": "llm", "label": "글 만들기 · 다듬기" },
+    { "id": "agent-stt", "from": "agent", "to": "stt", "label": "받아 적기" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "면접 전",
+      "items": ["서버가 지원자 자료를 받아 블라인드 항목을 뺀다", "서버 → 에이전트 /briefings", "사전 리포트와 질문을 서버가 저장한다"]
+    },
+    {
+      "dot": "emerald",
+      "title": "면접 중",
+      "items": ["마이크 소리(PCM16 16kHz)는 화면에서 에이전트로 바로 간다", "받아 적기 → 다듬기 → 화자 판정 → 꼬리 질문", "확정된 말과 꼬리 질문은 에이전트가 서버에 저장한다"]
+    },
+    {
+      "dot": "amber",
+      "title": "면접 후",
+      "items": ["종료하면 서버가 에이전트에 마무리를 요청한다", "받아 적은 말로 리포트 초안을 만든다", "방 전체 소리를 다시 받아 적어 콜백으로 고친다"]
+    },
+    {
+      "dot": "rose",
+      "title": "경계",
+      "items": ["DB 는 서버만 읽고 쓴다", "AI 모델은 에이전트만 부른다", "방 입장권은 서버가 내주는 5분짜리 JWT 다"]
+    }
+  ]
+}
